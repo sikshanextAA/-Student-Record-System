@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Record System</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; margin: 20px; color: #333; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 25px; box-shadow: 0 2px 15px rgba(0,0,0,0.1); border-radius: 8px; }
+        h1 { text-align: center; color: #0056b3; }
+        .form-section { display: flex; gap: 10px; margin-bottom: 20px; background: #fafafa; padding: 20px; border-radius: 5px; border: 1px solid #eee; }
+        .form-section input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 1em; }
+        .form-section button { padding: 10px 20px; border: none; border-radius: 4px; background-color: #28a745; color: white; font-size: 1em; cursor: pointer; }
+        #search-input { width: 100%; padding: 10px; margin-bottom: 20px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 1em; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .delete-btn { padding: 5px 10px; background-color: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Student Record System</h1>
+
+    <div class="form-section">
+        <input type="text" id="name" placeholder="Student Name" required>
+        <input type="text" id="course" placeholder="Course" required>
+        <input type="number" id="grade" placeholder="Grade" step="0.1" required>
+        <button id="add-student-btn">Add Student</button>
+    </div>
+
+    <input type="text" id="search-input" placeholder="Search by name or course...">
+
+    <table id="students-table">
+        <thead>
+            <tr>
+                <th>Roll No.</th>
+                <th>Name</th>
+                <th>Course</th>
+                <th>Grade</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Rows will be populated by JavaScript -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const nameInput = document.getElementById('name');
+        const courseInput = document.getElementById('course');
+        const gradeInput = document.getElementById('grade');
+        const addBtn = document.getElementById('add-student-btn');
+        const searchInput = document.getElementById('search-input');
+        const tableBody = document.querySelector('#students-table tbody');
+
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+        let nextRollNumber = localStorage.getItem('nextRollNumber') ? parseInt(localStorage.getItem('nextRollNumber')) : 1;
+
+        const saveData = () => {
+            localStorage.setItem('students', JSON.stringify(students));
+            localStorage.setItem('nextRollNumber', nextRollNumber.toString());
+        };
+
+        const renderTable = () => {
+            tableBody.innerHTML = '';
+            const searchTerm = searchInput.value.toLowerCase();
+
+            const filteredStudents = students.filter(student =>
+                student.name.toLowerCase().includes(searchTerm) ||
+                student.course.toLowerCase().includes(searchTerm)
+            );
+
+            if (filteredStudents.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No student records found.</td></tr>`;
+                return;
+            }
+
+            filteredStudents.forEach(student => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.rollNumber}</td>
+                    <td>${student.name}</td>
+                    <td>${student.course}</td>
+                    <td>${student.grade.toFixed(2)}</td>
+                    <td><button class="delete-btn" data-roll="${student.rollNumber}">Delete</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+        };
+
+        addBtn.addEventListener('click', () => {
+            const name = nameInput.value.trim();
+            const course = courseInput.value.trim();
+            const grade = parseFloat(gradeInput.value);
+
+            if (name && course && !isNaN(grade)) {
+                const newStudent = { rollNumber: nextRollNumber++, name, course, grade };
+                students.push(newStudent);
+                saveData();
+                renderTable();
+                nameInput.value = '';
+                courseInput.value = '';
+                gradeInput.value = '';
+            } else {
+                alert('Please fill in all fields correctly.');
+            }
+        });
+        
+        tableBody.addEventListener('click', (e) => {
+            if (e.target.classList.contains('delete-btn')) {
+                const rollToDelete = parseInt(e.target.dataset.roll);
+                students = students.filter(s => s.rollNumber !== rollToDelete);
+                saveData();
+                renderTable();
+            }
+        });
+
+        searchInput.addEventListener('input', renderTable);
+
+        // Initial render
+        renderTable();
+    });
+</script>
+
+</body>
+</html>
